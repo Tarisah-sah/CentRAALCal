@@ -1,6 +1,6 @@
 # CentRAALCal : module calendrier pour les employés
 
-Exercice de stage. Calendrier unifié (événements du club, absences et télétravail, rendez-vous, tâches, horaires de l'équipe), avec des droits calculés à partir de l'organigramme : chacun voit tout ce qui le concerne, et un responsable voit tout son sous-arbre. Il n'y a pas de page de connexion : le sélecteur « Voir en tant que » simule la personne connectée.
+Exercice de stage. Calendrier unifié (événements du club, absences et télétravail, rendez-vous, tâches, horaires de l'équipe), avec des droits calculés à partir de l'organigramme : chacun voit tout ce qui le concerne, et un responsable voit tout son sous-arbre. Le sélecteur « Voir en tant que » simule la personne connectée.
 
 **Maquette en ligne :** https://Tarisah-sah.github.io/CentRAALCal/ (données fictives uniquement)
 
