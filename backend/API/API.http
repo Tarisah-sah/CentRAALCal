@@ -1,0 +1,16 @@
+@API_HostAddress = http://localhost:5110
+
+### Profils fictifs (avec la taille de leur périmètre dans l'organigramme)
+GET {{API_HostAddress}}/api/Utilisateurs
+Accept: application/json
+
+### Calendrier vu par Alice (sommet de l'organigramme : voit le détail de tout le monde)
+GET {{API_HostAddress}}/api/Calendar?currentUserId=1
+
+### Calendrier vu par Julien (Resp. Informatique : voit Chloé, Nadia et Hugo)
+GET {{API_HostAddress}}/api/Calendar?currentUserId=5
+
+### Calendrier vu par Lucas (Resp. Marketing : absences de l'Informatique en "Indisponible")
+GET {{API_HostAddress}}/api/Calendar?currentUserId=2
+
+###

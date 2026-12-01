@@ -1,0 +1,36 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: "Open Sans", sans-serif;
+}
+
+/* Thème Bootstrap 5 FullCalendar en vert MYRAAL */
+.calendar-card {
+  --bs-primary: #4b7a4d;
+  --bs-primary-rgb: 75, 122, 77;
+  --fc-border-color: #dee2e6;
+  --fc-today-bg-color: rgba(184, 199, 171, 0.28);
+  --fc-event-bg-color: #4b7a4d;
+  --fc-event-border-color: #4b7a4d;
+}
+
+.calendar-card .btn-primary {
+  --bs-btn-bg: #4b7a4d;
+  --bs-btn-border-color: #4b7a4d;
+  --bs-btn-hover-bg: #3b623d;
+  --bs-btn-hover-border-color: #3b623d;
+  --bs-btn-active-bg: #2e4d30;
+  --bs-btn-active-border-color: #2e4d30;
+}
+
+.calendar-card .fc-toolbar-title {
+  font-family: "Bebas Neue", sans-serif;
+  font-size: 1.9rem;
+  letter-spacing: 0.06em;
+  color: #1f291e;
+}
+
+/* Couleur des pastilles (points) pour les événements horaires */
+.calendar-card .fc-daygrid-event-dot {
+  border-color: #4b7a4d;
+}

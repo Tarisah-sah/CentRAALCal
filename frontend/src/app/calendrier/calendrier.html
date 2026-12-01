@@ -1,0 +1,387 @@
+<div class="cal-page">
+  <!-- Barre supérieure MYRAAL -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <img src="assets/logo.png" alt="Logo" class="mini-logo">
+      <div>
+        <h1 class="brand-title">MYRAAL</h1>
+        <span class="subtitle">Moteur de Calendrier Unifié</span>
+      </div>
+    </div>
+
+    <!-- Sélecteur de rôle en direct pour la démonstration des droits -->
+    <div class="topbar-right">
+      <div class="role-switcher">
+        <label for="userSelect">Voir en tant que :</label>
+        <select id="userSelect"
+                [value]="profil.utilisateurCourant()?.userId"
+                (change)="onProfileChange($any($event.target).value)">
+          @for (u of utilisateurs(); track u.userId) {
+            <option [value]="u.userId">
+              {{ u.nomComplet }} ({{ u.fonction }})
+            </option>
+          }
+        </select>
+      </div>
+
+      <button class="btn-primary-myraal" (click)="ouvrirCreation()">
+        + Nouvelle entrée
+      </button>
+    </div>
+  </header>
+
+  <!-- Barre de filtres par module -->
+  <section class="filters-bar">
+    @if (profil.utilisateurCourant(); as moi) {
+      <p class="perimetre-info">
+        @if (moi.estResponsable) {
+          Vous voyez le détail de {{ moi.nbPersonnesSousResponsabilite }}
+          {{ moi.nbPersonnesSousResponsabilite > 1 ? 'personnes' : 'personne' }} sous vous dans l'organigramme.
+        } @else {
+          Vous voyez le détail de vos propres éléments.
+        }
+        Les absences des autres apparaissent « Indisponible ».
+      </p>
+    }
+    <button class="chip" [class.active]="activeFilters()['Event']" (click)="toggleFilter('Event')">
+      <span class="dot" style="background:#4b7a4d"></span> Événements Club
+    </button>
+    <button class="chip" [class.active]="activeFilters()['Entree']" (click)="toggleFilter('Entree')">
+      <span class="dot" style="background:#5a7a56"></span> Congés / Télétravail
+    </button>
+    <button class="chip" [class.active]="activeFilters()['RendezVous']" (click)="toggleFilter('RendezVous')">
+      <span class="dot" style="background:#2e6f95"></span> Rendez-vous
+    </button>
+    <button class="chip" [class.active]="activeFilters()['Tache']" (click)="toggleFilter('Tache')">
+      <span class="dot" style="background:#d97706"></span> Tâches & Échéances
+    </button>
+
+    <!-- Choix de la vue : calendrier ou horaires de l'équipe -->
+    <div class="vue-switch" role="group" aria-label="Choix de la vue">
+      <button type="button" [class.active]="vue() === 'calendrier'" [attr.aria-pressed]="vue() === 'calendrier'"
+              (click)="vue.set('calendrier')">Calendrier</button>
+      <button type="button" [class.active]="vue() === 'horaires'" [attr.aria-pressed]="vue() === 'horaires'"
+              (click)="vue.set('horaires')">Horaires de l'équipe</button>
+    </div>
+  </section>
+
+  <!-- Conteneur principal du calendrier -->
+  <main class="calendar-card">
+    @if (vue() === 'horaires') {
+      <!-- Vue Horaires : une ligne par personne (moi + les personnes sous moi dans l'organigramme) -->
+      <div class="horaires-view">
+        <div class="horaires-header">
+          <button type="button" class="ios-nav-btn" (click)="semainePrecedente()" aria-label="Semaine précédente">‹</button>
+          <h2 class="ios-month-title">{{ libelleSemaine() }}</h2>
+          <button type="button" class="ios-nav-btn" (click)="semaineSuivante()" aria-label="Semaine suivante">›</button>
+          <button type="button" class="chip active" (click)="cetteSemaine()">Cette semaine</button>
+        </div>
+
+        <div class="horaires-scroll">
+          <table class="horaires-table">
+            <thead>
+            <tr>
+              <th scope="col">Personne</th>
+              @for (j of joursSemaine(); track j.jour) {
+                <th scope="col">{{ j.nom }} <small>{{ j.date | date:'dd/MM' }}</small></th>
+              }
+            </tr>
+            </thead>
+            <tbody>
+              @for (ligne of grilleHoraires(); track ligne.personne.userId) {
+                <tr>
+                  <th scope="row">
+                    {{ ligne.personne.nomComplet }}
+                    <small>{{ ligne.personne.fonction }}</small>
+                  </th>
+                  @for (c of ligne.cellules; track $index) {
+                    <td [class.non-travaille]="!c.travaille" [class.aujourdhui]="c.estAujourdhui">
+                      @for (p of c.plages; track p) {
+                        <span class="plage">{{ p }}</span>
+                      } @empty {
+                        <span class="plage repos">Non travaillé</span>
+                      }
+                      @for (s of c.statuts; track s.libelle) {
+                        <span class="statut" [class]="'statut ' + s.classe">{{ s.libelle }}</span>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="horaires-note">
+          Horaires habituels, avec les absences et le télétravail de la semaine.
+          Vous voyez vos horaires et ceux des personnes sous vous dans l'organigramme.
+        </p>
+      </div>
+    } @else if (!isMobile()) {
+      <!-- Vue Ordinateur : FullCalendar Bootstrap 5 -->
+      <full-calendar [options]="calendarOptions()"></full-calendar>
+    } @else {
+      <!-- Vue Téléphone : Style Calendrier iPhone -->
+      <div class="ios-calendar">
+        <div class="ios-header">
+          <button class="ios-nav-btn" (click)="prevIosMonth()">‹</button>
+          <h2 class="ios-month-title">{{ iosMonthLabel() }}</h2>
+          <button class="ios-nav-btn" (click)="nextIosMonth()">›</button>
+        </div>
+
+        <div class="ios-weekdays">
+          @for (d of weekDaysShort; track $index) {
+            <span>{{ d }}</span>
+          }
+        </div>
+
+        <div class="ios-grid">
+          @for (cell of iosGridCells(); track cell.date.getTime()) {
+            <button class="ios-day-btn"
+                    [class.invisible]="!cell.isCurrentMonth"
+                    [class.is-today]="cell.isToday"
+                    [class.is-selected]="cell.isSelected"
+                    (click)="selectIosDay(cell)">
+              <span class="ios-day-num">{{ cell.dayNumber }}</span>
+              <span class="ios-dots">
+                @for (ev of cell.items.slice(0, 3); track ev.id) {
+                  <span class="ios-dot"
+                        [style.background-color]="cell.isSelected ? '#ffffff' : getCategoryColor(ev.category, ev.subType)">
+                  </span>
+                }
+              </span>
+            </button>
+          }
+        </div>
+
+        <!-- Agenda détaillé du jour sélectionné sous la grille -->
+        <div class="ios-agenda">
+          <div class="ios-agenda-header">{{ iosSelectedDayLabel() }}</div>
+
+          @for (item of iosSelectedDayEvents(); track item.id) {
+            <div class="ios-event-card"
+                 [style.border-left-color]="getCategoryColor(item.category, item.subType)"
+                 (click)="selectedItem.set(item)">
+              <div class="ios-event-time">
+                <span>{{ item.start | date:'HH:mm' }}</span>
+                <span class="end">{{ item.end | date:'HH:mm' }}</span>
+              </div>
+              <div class="ios-event-body">
+                <strong>{{ item.title }}</strong>
+                <span>{{ item.location || item.subType }} • {{ item.ownerName }}</span>
+              </div>
+            </div>
+          } @empty {
+            <p class="ios-empty">Aucun événement prévu ce jour-là</p>
+          }
+        </div>
+      </div>
+    }
+  </main>
+
+  <!-- Modale de détail au clic sur un élément -->
+  @if (selectedItem(); as item) {
+    <div class="modal-backdrop" (click)="fermerDetail()">
+      <div class="modal-box" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <span class="badge">{{ item.category }} • {{ item.subType }}</span>
+          <button class="close-btn" (click)="fermerDetail()" aria-label="Fermer">✕</button>
+        </div>
+
+        <h2>{{ item.title }}</h2>
+        <p class="meta"><strong>{{ libelleProprietaire(item) }} :</strong> {{ item.ownerName }}</p>
+        <p class="meta"><strong>Début :</strong> {{ item.start | date:'dd/MM/yyyy HH:mm' }}</p>
+        <p class="meta"><strong>Fin :</strong> {{ item.end | date:'dd/MM/yyyy HH:mm' }}</p>
+
+        @if (item.location) {
+          <p class="meta"><strong>Lieu :</strong> {{ item.location }}</p>
+        }
+        @if (item.description) {
+          <p class="desc">{{ item.description }}</p>
+        }
+
+        @if (item.participants.length > 0) {
+          <div class="linked-section">
+            <strong>Participants :</strong>
+            <div class="tags">
+              @for (p of item.participants; track p) {
+                <span class="tag">{{ p }}</span>
+              }
+            </div>
+          </div>
+        }
+
+        @if (item.linkedItems.length > 0) {
+          <div class="linked-section">
+            <strong>Éléments reliés (Portail / Tâches / Projets) :</strong>
+            <ul>
+              @for (link of item.linkedItems; track link) {
+                <li>{{ link }}</li>
+              }
+            </ul>
+          </div>
+        }
+
+        <!-- Fil de commentaires (tâches) : toute personne qui voit la tâche peut commenter -->
+        @if (item.category === 'Tache') {
+          <div class="linked-section comments">
+            <strong>Commentaires ({{ item.commentaires.length }})</strong>
+            @for (c of item.commentaires; track c.commentaireId) {
+              <div class="comment">
+                <div class="comment-meta">{{ c.auteur }} · {{ c.dateCreation | date:'dd/MM HH:mm' }}</div>
+                <div>{{ c.contenu }}</div>
+              </div>
+            } @empty {
+              <p class="comment-empty">Aucun commentaire pour l'instant.</p>
+            }
+            <form class="comment-form" (ngSubmit)="ajouterCommentaire(item)">
+              <input type="text" [(ngModel)]="commentaireTexte" name="commentaire"
+                     placeholder="Écrire un commentaire…" maxlength="500" aria-label="Nouveau commentaire">
+              <button type="submit" class="btn-primary-myraal" [disabled]="!commentaireTexte.trim()">Envoyer</button>
+            </form>
+          </div>
+        }
+
+        <!-- Actions : visibles seulement si l'API dit que ce profil a le droit -->
+        @if (item.peutModifier) {
+          <div class="detail-actions">
+            @if (!confirmDelete()) {
+              <button type="button" class="btn-primary-myraal" (click)="ouvrirModification(item)">Modifier</button>
+              <button type="button" class="btn-danger-myraal" (click)="confirmDelete.set(true)">Supprimer</button>
+            } @else {
+              <span class="confirm-text">Supprimer définitivement ?</span>
+              <button type="button" class="btn-danger-myraal" (click)="supprimer(item)">Oui, supprimer</button>
+              <button type="button" class="btn-secondary-myraal" (click)="confirmDelete.set(false)">Annuler</button>
+            }
+          </div>
+        }
+        @if (actionError()) {
+          <p class="action-error" role="alert">{{ actionError() }}</p>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Modale de création -->
+  @if (showCreateModal()) {
+    <div class="modal-backdrop" (click)="fermerFormulaire()">
+      <div class="modal-box" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h2>{{ editingItem() ? 'Modifier l’élément' : 'Ajouter au calendrier' }}</h2>
+          <button class="close-btn" (click)="fermerFormulaire()" aria-label="Fermer">✕</button>
+        </div>
+
+        <!-- En modification, on ne change pas de type d'élément -->
+        @if (!editingItem()) {
+          <div class="type-tabs">
+            <button [class.active]="createType() === 'Entree'" (click)="createType.set('Entree')">Absence / TT</button>
+            <button [class.active]="createType() === 'RendezVous'" (click)="createType.set('RendezVous')">Rendez-vous</button>
+            <button [class.active]="createType() === 'Tache'" (click)="createType.set('Tache')">Tâche</button>
+            <button [class.active]="createType() === 'Event'" (click)="createType.set('Event')">Événement</button>
+          </div>
+        }
+
+        <form (ngSubmit)="submitCreate()" class="create-form">
+          @if (createType() === 'Entree') {
+            <label>Type d'entrée</label>
+            <select [(ngModel)]="formSubType" name="subType">
+              <option value="Télétravail">Télétravail</option>
+              <option value="Congé">Congé</option>
+              <option value="Maladie">Maladie</option>
+              <option value="Autre">Autre</option>
+            </select>
+
+            <label>Début (date et heure)</label>
+            <input type="datetime-local" [(ngModel)]="formStart" name="start" required>
+
+            <label>Fin (date et heure)</label>
+            <input type="datetime-local" [(ngModel)]="formEnd" name="end" required>
+          } @else {
+            <label>Titre</label>
+            <input type="text" [(ngModel)]="formTitle" name="title" placeholder="Ex: Réunion équipe..." required>
+
+            <label>{{ createType() === 'Tache' ? 'Échéance' : 'Date et heure' }}</label>
+            <input type="datetime-local" [(ngModel)]="formStart" name="start" required>
+
+            @if (createType() === 'Tache') {
+              <!-- Porteur : moi, ou une personne sous moi dans l'organigramme -->
+              <label for="porteur">Porteur de la tâche</label>
+              <select id="porteur" [(ngModel)]="formPorteurId" name="porteur">
+                @for (u of porteursPossibles(); track u.userId) {
+                  <option [ngValue]="u.userId">{{ u.nomComplet }} ({{ u.fonction }})</option>
+                }
+              </select>
+
+              <label for="statut">Statut</label>
+              <select id="statut" [(ngModel)]="formStatus" name="status">
+                <option value="Pas commencé">Pas commencé</option>
+                <option value="En cours">En cours</option>
+                <option value="Terminé">Terminé</option>
+              </select>
+
+              <label for="projet">Projet</label>
+              <select id="projet" [(ngModel)]="formProjetId" name="projet">
+                <option [ngValue]="null">Aucun projet</option>
+                @for (p of projets(); track p.projetId) {
+                  <option [ngValue]="p.projetId">{{ p.nomProjet }}</option>
+                }
+              </select>
+            }
+
+            @if (createType() === 'Tache' || (createType() === 'RendezVous' && !editingItem())) {
+              <span class="field-label">Participants</span>
+              <div class="check-list">
+                @for (u of utilisateurs(); track u.userId) {
+                  @if (u.userId !== (createType() === 'Tache' ? formPorteurId : profil.utilisateurCourant()?.userId)) {
+                    <label class="check-row">
+                      <input type="checkbox" [checked]="formParticipantIds.includes(u.userId)"
+                             (change)="basculer('participants', u.userId)">
+                      {{ u.nomComplet }} <small>{{ u.serviceNom }}</small>
+                    </label>
+                  }
+                }
+              </div>
+            }
+
+            @if (createType() === 'RendezVous') {
+              <span class="field-label">Tâches reliées</span>
+              <div class="check-list">
+                @for (t of tachesVisibles(); track t.id) {
+                  <label class="check-row">
+                    <input type="checkbox" [checked]="formTacheIds.includes(t.id)"
+                           (change)="basculer('taches', t.id)">
+                    {{ t.titre }}
+                  </label>
+                } @empty {
+                  <small>Aucune tâche visible à relier.</small>
+                }
+              </div>
+            }
+
+            @if (createType() !== 'Tache') {
+              <label>Lieu</label>
+              <input type="text" [(ngModel)]="formLocation" name="location" placeholder="Salle / Visio">
+            }
+
+            <label>Notes</label>
+            <textarea [(ngModel)]="formNote" name="note" rows="2"></textarea>
+
+            @if (createType() === 'Event' && !editingItem()) {
+              <label class="checkbox-row">
+                <input type="checkbox" [(ngModel)]="formPublierPortail" name="publier">
+                Publier automatiquement une actualité sur le Portail
+              </label>
+            }
+          }
+
+          @if (actionError()) {
+            <p class="action-error" role="alert">{{ actionError() }}</p>
+          }
+
+          <button type="submit" class="btn-primary-myraal w-100 mt-3">
+            {{ editingItem() ? 'Enregistrer les modifications' : 'Enregistrer' }}
+          </button>
+        </form>
+      </div>
+    </div>
+  }
+</div>
